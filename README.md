@@ -123,6 +123,7 @@ Resultados completos em [`docs/validacao/resultados/`](docs/validacao/resultados
 | 01: v1 em dois casos sintéticos | Não superou a IA comum nem a skill timovi |
 | 02: v3 em caso novo, independente | Melhor documentação (4,86 de 5, contra 4,00), mas **menor cobertura** (92%, contra 99% e 96%) |
 | 03: v3 em projeto real | Fiel às notas (36 de 40 cobertas, 0 citações incorretas), com status `confirmado` inflado, corrigido na v4 |
+| 0.5.1: mesmo projeto real da rodada 03 | 8 de 86 requisitos confirmados, 7 corretos e 1 parcial pelas decisões registradas (na v3, 4 de 15 da amostra estavam errados); 3 mudanças reais classificadas, com o conflito deixado para decisão humana; conferência por amostra, sem auditor independente |
 | 0.5: testes de funcionamento | Manutenção em 3 sessões, hook e MCP no Claude Code, banco PostgreSQL real, Ollama local achando contradição que a checagem léxica perdeu, escala de 600 documentos ([detalhes](docs/validacao/resultados/v05-funcionamento.md)) |
 
 Ainda não provado: se a v4/v5 recuperou a cobertura (rodada 04), o uso por outras pessoas, a publicação contra um Jira

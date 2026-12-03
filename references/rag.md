@@ -30,7 +30,7 @@ Abaixo, `$ENGINE` representa o comando encontrado.
 
 ## Quando usar: modo direto ou RAG
 
-`recop.py fontes` informa `tamanho_kb`. Na validação, com bases pequenas, o RAG dobrou o tempo sem
+`recop.py fontes` informa `tamanho_kb` (só texto; as imagens vêm à parte, em `imagens`). Na validação, com bases pequenas, o RAG dobrou o tempo sem
 aumentar a cobertura. Portanto:
 
 | Fontes | Modo | O que fazer |

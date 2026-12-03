@@ -528,3 +528,35 @@ def test_fontes_follow_symlinked_folders(tmp_path: Path) -> None:
     (root / "fontes" / "s" / "link").symlink_to(tmp_path / "fora")
     (root / ".re" / "fontes.json").write_text(json.dumps({"sistemas": [{"id": "SIS-01", "pastas": ["fontes/s"]}], "fontes": []}))
     assert recop.scan_fontes(root / ".re", update=False)["novas"] == ["fontes/s/link/sub/a.md"]
+
+
+def test_citation_file_aceita_espaco_no_nome() -> None:
+    assert recop._citation_file("doc:SIS-03/Requisitos App Cobrador.md#21") == "SIS-03/Requisitos App Cobrador.md"
+    assert recop._citation_file("sql:SIS-01/banco antigo.sql:public.cliente") == "SIS-01/banco antigo.sql"
+    assert recop._citation_file("doc:SIS-01/a.md, seção 2") == "SIS-01/a.md"
+    assert recop._citation_file("entrevista:negocio Q-001") is None
+
+
+def test_verificar_aceita_arquivo_com_espaco_e_acusa_conflito(re_dir: Path) -> None:
+    (re_dir.parent / "fontes" / "erp" / "Requisitos App.md").write_text("O app deve funcionar sem rede.")
+    _write(re_dir, "requisitos", [
+        {"id": "RF-001", "enunciado": "O app deve funcionar sem rede.", "status": "hipótese",
+         "fontes": ["doc:SIS-01/Requisitos App.md#0"]},
+        {"id": "RN-001", "enunciado": "x", "status": "conflito", "fontes": ["doc:SIS-01/schema.sql#0"]},
+    ])
+    rel = recop.verificar(re_dir, recop.load(re_dir))
+    assert rel["citacoes_invalidas"] == []
+    assert rel["requisitos_em_conflito"] == ["RN-001"]
+
+
+def test_verificar_docs_ignora_ids_de_outra_documentacao(re_dir: Path) -> None:
+    docs = re_dir / "entregaveis"
+    docs.mkdir()
+    (docs / "srs.md").write_text("RF-001 vem do item RF-39 do new-agile e da pergunta Q-05; RF-777 não existe.")
+    assert recop.verificar(re_dir, recop.load(re_dir), docs)["ids_inexistentes_nos_documentos"] == {"srs.md": ["RF-777"]}
+
+
+def test_fontes_tamanho_ignora_imagens(re_dir: Path) -> None:
+    (re_dir.parent / "fontes" / "erp" / "tela.png").write_bytes(b"\0" * 300_000)
+    r = recop.scan_fontes(re_dir, update=False)
+    assert r["tamanho_kb"] == 0 and r["imagens"] == 1

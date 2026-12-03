@@ -263,7 +263,8 @@ NUM_UNIT = regex.compile(
     regex.I,
 )
 CODE = regex.compile(r"\b[A-Za-z]{1,6}[-_]\d+\b")
-MODEL_ID = regex.compile(r"\b(?:RF|RNF|RN|EL|DIV|GAR|RIS|APO|OPO|Q|EP|FT|US|CR)-\d{1,4}\b")
+# IDs do modelo têm 3 ou 4 dígitos; "RF-39" ou "Q-05" vêm de outra documentação e não são acusados.
+MODEL_ID = regex.compile(r"\b(?:RF|RNF|RN|EL|DIV|GAR|RIS|APO|OPO|Q|EP|FT|US|CR)-\d{3,4}\b")
 FILE_REF = regex.compile(r"(?<![\w*-])[\w./][\w./-]*\.(?:sql|csv|pdf|txt|docx|xlsx|drawio|bpmn)\b")
 
 
@@ -363,7 +364,7 @@ def verificar(re_dir: Path, model: dict, docs: Path | None = None) -> dict:
                 f = _citation_file(c)
                 if f and Path(f).name not in known_files:
                     citacoes.append({"id": item["id"], "citacao": c, "problema": "arquivo não registrado"})
-                sql = regex.match(r"sql:\s*([^:\s]+):\s*(\S+)", c)
+                sql = regex.match(r"sql:\s*([^:]+?\.[A-Za-z0-9]{1,5}):\s*(\S+)", c)
                 if sql and Path(sql.group(1)).name in known_files and sql.group(2).rsplit(".", 1)[-1] not in evidence:
                     citacoes.append({"id": item["id"], "citacao": c, "problema": "objeto não encontrado"})
                 ent = regex.match(r"entrevista:\s*\S+\s+(Q-\d+)", c)
@@ -403,6 +404,8 @@ def verificar(re_dir: Path, model: dict, docs: Path | None = None) -> dict:
         "citacao_humana_sem_relacao_com_o_requisito": sem_relacao,
         "historias_de_hipotese_sem_label": historias_hipotese,
         "divergencias_sem_checagem_de_falso_positivo": div_sem_checagem,
+        # Pendência, não erro de redação: decida pelo CR antes da próxima baseline.
+        "requisitos_em_conflito": [r["id"] for r in model["requisitos"] if r.get("status") == "conflito"],
     }
     if docs is not None:
         all_ids = set(nodes(model))
@@ -638,7 +641,12 @@ def render_backlog(model: dict) -> str:
 
 def _citation_file(citation: str) -> str | None:
     """Arquivo de uma citação `doc:SIS-01/a.md#2` ou `sql:SIS-01/a.sql:objeto` (None para outros tipos)."""
-    match = regex.match(r"(?:doc|sql):\s*([^#:\s]+)", str(citation))
+    texto = str(citation)
+    # O nome pode ter espaço (notas do Obsidian, por exemplo): vai até a extensão, antes de `#`, `:` ou do fim.
+    match = regex.match(r"(?:doc|sql):\s*([^#:]+?\.[A-Za-z0-9]{1,5})(?=$|[#:\s,;)])", texto)
+    if match:
+        return match.group(1)
+    match = regex.match(r"(?:doc|sql):\s*([^#:\s]+)", texto)
     return match.group(1) if match else None
 
 
@@ -794,8 +802,14 @@ def scan_fontes(re_dir: Path, update: bool) -> dict:
             if f["path"] in removidas:
                 f["removido_em"] = now
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
-    tamanho = sum((root / p).stat().st_size for p in found) // 1024
-    return {"novas": novas, "alteradas": alteradas, "removidas": removidas, "atualizado": update, "tamanho_kb": tamanho}
+    imagens = [p for p in found if Path(p).suffix.lower() in IMAGENS]
+    # O limite do modo direto (rag.md) é de texto: imagens são lidas uma a uma e transcritas.
+    tamanho = sum((root / p).stat().st_size for p in found if p not in imagens) // 1024
+    return {"novas": novas, "alteradas": alteradas, "removidas": removidas, "atualizado": update, "tamanho_kb": tamanho,
+            "imagens": len(imagens)}
+
+
+IMAGENS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"}
 
 
 def _tipo(path: str) -> str:

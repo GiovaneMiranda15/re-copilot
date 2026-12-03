@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 — correções do teste em projeto real
+
+- Citação de arquivo com espaço no nome (`doc:SIS-03/Requisitos App.md#2`, comum em notas do Obsidian) era dada como inválida.
+- `verificar --docs` acusava como inexistentes IDs de outra documentação (`RF-39`, `Q-05`); agora só os de 3 ou 4 dígitos do modelo.
+- `verificar` lista `requisitos_em_conflito`, que antes só o `status` e a `baseline` mostravam.
+- `fontes`: `tamanho_kb` conta só texto, e as imagens vêm em `imagens`. Antes, capturas de tela empurravam projetos pequenos para o modo RAG.
+
 ## 0.5.1 — correções da validação
 
 - **`esquema` (PostgreSQL) apagava linhas `SET …` de dentro de funções** (a cláusula de um `UPDATE`, por exemplo) e mudava a regra
